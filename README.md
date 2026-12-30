@@ -32,6 +32,10 @@ The packs include original model files, dependencies, official pack-level refere
 
 See [Kenney imported assets](KENNEY_IMPORTED_ASSETS.md).
 
+## Source website audit
+
+The ten discovery websites from the original resource list were rechecked on 30 December 2026. See [SOURCE_WEBSITE_AUDIT.md](SOURCE_WEBSITE_AUDIT.md) for current license cautions, source priorities, and the asset-intake checklist.
+
 ## Using the assets
 
 1. Open the category or pack folder.
