@@ -7,3 +7,7 @@
 - Model file: electricity-side.glb
 - Description: A modular road and street kit for assembling urban layouts.
 - Reference: Official pack-level preview; see the pack README.
+
+## Actual 3D Model Preview
+
+![Rendered preview of the actual 3D model](electricity-side-preview.png)

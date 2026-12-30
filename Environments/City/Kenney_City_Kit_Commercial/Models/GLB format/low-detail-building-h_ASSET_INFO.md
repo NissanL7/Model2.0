@@ -7,3 +7,7 @@
 - Model file: low-detail-building-h.glb
 - Description: A modular commercial-building and skyscraper kit.
 - Reference: Official pack-level preview; see the pack README.
+
+## Actual 3D Model Preview
+
+![Rendered preview of the actual 3D model](low-detail-building-h-preview.png)
