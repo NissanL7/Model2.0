@@ -1,0 +1,135 @@
+name: Import Kenney CC0 vehicle and city packs
+on:
+  push:
+    paths:
+      - '.github/workflows/import-kenney-packs.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import-packs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download and organize official Kenney packs
+        run: |
+          python -m pip install requests beautifulsoup4
+          python - <<'PY'
+          import io, pathlib, zipfile, requests
+          from bs4 import BeautifulSoup
+          ROOT = pathlib.Path('.')
+          H = {'User-Agent': 'Model2.0/1.0 (https://github.com/NissanL7/Model2.0; asset library importer)'}
+          PACKS = [
+            ('car-kit', 'https://kenney.nl/assets/car-kit', 'Vehicles/Kenney_Car_Kit', 'Vehicles', 'A 3D transport pack containing stylized cars and related vehicle pieces.'),
+            ('city-kit-roads', 'https://kenney.nl/assets/city-kit-roads', 'Environments/City/Kenney_City_Kit_Roads', 'City environment', 'A modular road and street kit for assembling urban layouts.'),
+            ('city-kit-commercial', 'https://kenney.nl/assets/city-kit-commercial', 'Environments/City/Kenney_City_Kit_Commercial', 'City environment', 'A modular commercial-building and skyscraper kit.'),
+          ]
+          s = requests.Session()
+          s.headers.update(H)
+          imported = []
+          for slug, page, outdir, category, description in PACKS:
+            response = s.get(page, timeout=60)
+            response.raise_for_status()
+            soup = BeautifulSoup(response.text, 'html.parser')
+            candidates = []
+            for a in soup.find_all('a', href=True):
+              label = (a.get_text(' ', strip=True) + ' ' + a['href']).lower()
+              if 'download' in label:
+                candidates.append(requests.compat.urljoin(page, a['href']))
+            candidates = list(dict.fromkeys(candidates))
+            if not candidates:
+              candidates = [page.rstrip('/') + '/download']
+            archive = None
+            failures = []
+            for url in candidates:
+              try:
+                r = s.get(url, timeout=180)
+                r.raise_for_status()
+                if zipfile.is_zipfile(io.BytesIO(r.content)):
+                  archive = zipfile.ZipFile(io.BytesIO(r.content))
+                  break
+                failures.append(url + ': response was not a ZIP archive')
+              except Exception as e:
+                failures.append(url + ': ' + str(e))
+            if archive is None:
+              raise RuntimeError('Could not retrieve official ZIP for ' + slug + '. ' + '; '.join(failures))
+            dest = ROOT / outdir
+            dest.mkdir(parents=True, exist_ok=True)
+            model_exts = {'.glb', '.gltf', '.fbx', '.obj', '.blend'}
+            dependency_exts = {'.bin', '.png', '.jpg', '.jpeg', '.webp', '.tga', '.mtl', '.txt', '.md', '.json'}
+            models = []
+            for info in archive.infolist():
+              if info.is_dir():
+                continue
+              name = pathlib.PurePosixPath(info.filename)
+              if name.is_absolute() or '..' in name.parts:
+                continue
+              if name.suffix.lower() not in model_exts | dependency_exts:
+                continue
+              target = dest.joinpath(*name.parts)
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_bytes(archive.read(info))
+              if name.suffix.lower() in model_exts:
+                models.append(target)
+            if not models:
+              raise RuntimeError('No 3D model files found in ' + slug + ' archive')
+            og = soup.find('meta', attrs={'property': 'og:image'})
+            image_url = og.get('content') if og else None
+            if image_url:
+              try:
+                img = s.get(image_url, timeout=60)
+                img.raise_for_status()
+                if img.headers.get('content-type', '').startswith('image/'):
+                  ext = pathlib.Path(requests.utils.urlparse(image_url).path).suffix or '.jpg'
+                  (dest / ('reference' + ext)).write_bytes(img.content)
+              except Exception as e:
+                print('Pack preview unavailable for ' + slug + ': ' + str(e))
+            lines = [
+              '# Kenney ' + slug.replace('-', ' ').title(), '',
+              '- Category: ' + category,
+              '- Creator: Kenney',
+              '- License: Creative Commons CC0 1.0 Universal (shown on the official pack page).',
+              '- Official source: ' + page,
+              '- Formats: Original formats retained from the archive, including available glTF, GLB, FBX, OBJ, or Blend files.',
+              '- Pack description: ' + description,
+              '- 3D model files imported: ' + str(len(models)), '',
+              '## Reference image', '',
+              'The local reference image, when present, is the official pack-page preview. It represents the pack, not an individual model.', '',
+              '## Model files', ''
+            ]
+            for model in sorted(models):
+              rel = model.relative_to(dest).as_posix()
+              lines.append('- [' + model.name + '](' + rel + ')')
+              info_file = model.with_name(model.stem + '_ASSET_INFO.md')
+              info_file.write_text(
+                '# ' + model.stem + '\n\n'
+                '- Pack: Kenney ' + slug + '\n'
+                '- Creator: Kenney\n'
+                '- License: CC0 1.0 Universal\n'
+                '- Source: ' + page + '\n'
+                '- Model file: ' + model.name + '\n'
+                '- Description: ' + description + '\n'
+                '- Reference: Official pack-level preview; see the pack README.\n',
+                encoding='utf-8'
+              )
+            (dest / 'README.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+            imported.append((outdir, slug, len(models), page))
+          index = [
+            '# Kenney CC0 assets imported', '',
+            'Second-stage import from official Kenney asset pages. Pack folders contain source model files, available dependencies, pack metadata, and per-model information files.', ''
+          ]
+          for path, slug, count, page in imported:
+            index.append('- [' + slug + '](' + path + '/README.md) — ' + str(count) + ' 3D model files — ' + page)
+          (ROOT / 'KENNEY_IMPORTED_ASSETS.md').write_text('\n'.join(index) + '\n', encoding='utf-8')
+          PY
+      - name: Commit imported packs
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add Vehicles Environments/City KENNEY_IMPORTED_ASSETS.md
+          if git diff --cached --quiet; then echo 'No new files'; exit 0; fi
+          git commit -m 'Import Kenney CC0 vehicle and city asset packs'
+          git push
