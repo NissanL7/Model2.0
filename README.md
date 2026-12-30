@@ -1,6 +1,6 @@
 # Model2.0 — Free 3D Game Asset Library
 
-A categorized, license-aware collection of free 3D game asset sources and selected asset references. Built to help game developers discover models for characters, vehicles, environments, props, materials, and animation.
+A categorized, license-aware collection of downloadable 3D game assets, local reference previews, model metadata, and source links.
 
 ## Repository structure
 
@@ -8,27 +8,40 @@ A categorized, license-aware collection of free 3D game asset sources and select
 |---|---|
 | [Characters](Characters/) | Humanoid and stylized character packs |
 | [Vehicles](Vehicles/) | Cars and transport models |
-| [Environments/City](Environments/City/) | Buildings, roads, urban kits |
-| [Environments/Nature](Environments/Nature/) | Trees, rocks, vegetation, terrain |
-| [Props](Props/) | General scene props and set dressing |
-| [Materials-Textures](Materials-Textures/) | PBR materials, textures and HDRIs |
+| [Environments/City](Environments/City/) | Buildings, roads, and modular urban kits |
+| [Environments/Nature](Environments/Nature/) | Rocks, vegetation, and natural environment assets |
+| [Props](Props/) | Furniture and general scene props |
+| [Materials-Textures](Materials-Textures/) | PBR materials, textures, and HDRIs |
 | [Animation-Rigging](Animation-Rigging/) | Character animation and rigging references |
-| [Sources](Sources/) | Source-by-source website and license guide |
 
-## Important redistribution policy
+## Imported model libraries
 
-This repository is public. A free download is not automatically permission to re-upload the original model. Original model archives are included only when the specific asset's license clearly allows redistribution. Where redistribution is not clearly permitted, this repository stores a catalog entry, official download link, license notes, and an externally hosted preview instead.
+### Poly Haven — CC0
+Four individual models are included with their glTF files, binary geometry, 1K PBR textures, local reference images, and per-asset READMEs.
 
-Always inspect the individual asset's license before using it in a project. Keep creator attribution when required. Never assume a whole marketplace has one universal license.
+See [Poly Haven imported assets](IMPORTED_ASSETS.md).
 
-## Quick start
+### Kenney — CC0
+Three official packs are included:
 
-1. Browse the category folders.
-2. Open an asset's official source page.
-3. Check its current license and download terms.
-4. Download the asset from the creator/platform.
-5. Record the creator, asset page, license, formats, and attribution requirements in the matching folder.
+- Car Kit: 50 unique model basenames across the original formats.
+- City Kit (Roads): 95 unique model basenames across the original formats.
+- City Kit (Commercial): 41 unique model basenames across the original formats.
 
-## Status
+The packs include original model files, dependencies, official pack-level reference images, the included license notices, and a metadata file for each model file.
 
-The first commit initializes the library and adds verified source notes and reference previews. It does **not** claim that third-party model archives have been mirrored into this repository.
+See [Kenney imported assets](KENNEY_IMPORTED_ASSETS.md).
+
+## Using the assets
+
+1. Open the category or pack folder.
+2. Read its README and the included license notice.
+3. Select the format supported by your game engine.
+4. Keep the creator and source information with your project.
+5. Optimize polygon counts, materials, texture sizes, collisions, and LODs for your target device.
+
+## Licensing policy
+
+This repository does not relicense third-party work. Imported original files are limited to packs whose official pages identify them as CC0. Other sources remain catalog-only until their exact asset license and redistribution permissions are verified. A free-to-download model is not automatically redistributable.
+
+See [LICENSES.md](LICENSES.md) for the policy.
