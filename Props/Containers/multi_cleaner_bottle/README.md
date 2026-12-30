@@ -1,5 +1,7 @@
 # Multi Cleaner Bottle
 
+![Official source-page screenshot](source-page.png)
+
 ![Multi Cleaner Bottle reference](reference.webp)
 
 - **Category:** Container prop

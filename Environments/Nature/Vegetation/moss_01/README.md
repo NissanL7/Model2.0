@@ -1,5 +1,7 @@
 # Moss 01
 
+![Official source-page screenshot](source-page.png)
+
 ![Moss 01 reference](reference.webp)
 
 - **Category:** Ground-cover vegetation

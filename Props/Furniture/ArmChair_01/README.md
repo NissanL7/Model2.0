@@ -1,5 +1,7 @@
 # Arm Chair 01
 
+![Official source-page screenshot](source-page.png)
+
 ![Arm Chair 01 reference](reference.webp)
 
 - **Category:** Furniture

@@ -1,5 +1,7 @@
 # Namaqualand Boulder 05
 
+![Official source-page screenshot](source-page.png)
+
 ![Namaqualand Boulder 05 reference](reference.webp)
 
 - **Category:** Natural rock formation

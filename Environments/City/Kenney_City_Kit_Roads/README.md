@@ -1,5 +1,7 @@
 # Kenney City Kit Roads
 
+![Official Kenney pack-page screenshot](source-page.png)
+
 - Category: City environment
 - Creator: Kenney
 - License: Creative Commons CC0 1.0 Universal (shown on the official pack page).
