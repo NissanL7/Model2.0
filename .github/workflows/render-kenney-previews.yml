@@ -25,7 +25,8 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
+          blender --background --python-expr "import numpy; print('NUMPY_READY', numpy.__version__)"
 
       - name: Render each unique Kenney GLB model
         run: blender --background --python scripts/render-kenney-previews.py
