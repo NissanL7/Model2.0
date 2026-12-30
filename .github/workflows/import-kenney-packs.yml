@@ -16,46 +16,27 @@ jobs:
           python-version: '3.12'
       - name: Download and organize official Kenney packs
         run: |
-          python -m pip install requests beautifulsoup4
+          python -m pip install requests
           python - <<'PY'
           import io, pathlib, zipfile, requests
-          from bs4 import BeautifulSoup
           ROOT = pathlib.Path('.')
           H = {'User-Agent': 'Model2.0/1.0 (https://github.com/NissanL7/Model2.0; asset library importer)'}
           PACKS = [
-            ('car-kit', 'https://kenney.nl/assets/car-kit', 'Vehicles/Kenney_Car_Kit', 'Vehicles', 'A 3D transport pack containing stylized cars and related vehicle pieces.'),
-            ('city-kit-roads', 'https://kenney.nl/assets/city-kit-roads', 'Environments/City/Kenney_City_Kit_Roads', 'City environment', 'A modular road and street kit for assembling urban layouts.'),
-            ('city-kit-commercial', 'https://kenney.nl/assets/city-kit-commercial', 'Environments/City/Kenney_City_Kit_Commercial', 'City environment', 'A modular commercial-building and skyscraper kit.'),
+            ('car-kit', 'https://kenney.nl/assets/car-kit', 'https://kenney.nl/media/pages/assets/car-kit/1a312ec241-1775131960/kenney_car-kit.zip', 'Vehicles/Kenney_Car_Kit', 'Vehicles', 'A 3D transport pack containing stylized cars and related vehicle pieces.'),
+            ('city-kit-roads', 'https://kenney.nl/assets/city-kit-roads', 'https://kenney.nl/media/pages/assets/city-kit-roads/74288c9459-1741864740/kenney_city-kit-roads.zip', 'Environments/City/Kenney_City_Kit_Roads', 'City environment', 'A modular road and street kit for assembling urban layouts.'),
+            ('city-kit-commercial', 'https://kenney.nl/assets/city-kit-commercial', 'https://kenney.nl/media/pages/assets/city-kit-commercial/a742d900eb-1753115042/kenney_city-kit-commercial_2.1.zip', 'Environments/City/Kenney_City_Kit_Commercial', 'City environment', 'A modular commercial-building and skyscraper kit.'),
           ]
           s = requests.Session()
           s.headers.update(H)
           imported = []
-          for slug, page, outdir, category, description in PACKS:
+          for slug, page, download_url, outdir, category, description in PACKS:
             response = s.get(page, timeout=60)
             response.raise_for_status()
-            soup = BeautifulSoup(response.text, 'html.parser')
-            candidates = []
-            for a in soup.find_all('a', href=True):
-              label = (a.get_text(' ', strip=True) + ' ' + a['href']).lower()
-              if 'download' in label:
-                candidates.append(requests.compat.urljoin(page, a['href']))
-            candidates = list(dict.fromkeys(candidates))
-            if not candidates:
-              candidates = [page.rstrip('/') + '/download']
-            archive = None
-            failures = []
-            for url in candidates:
-              try:
-                r = s.get(url, timeout=180)
-                r.raise_for_status()
-                if zipfile.is_zipfile(io.BytesIO(r.content)):
-                  archive = zipfile.ZipFile(io.BytesIO(r.content))
-                  break
-                failures.append(url + ': response was not a ZIP archive')
-              except Exception as e:
-                failures.append(url + ': ' + str(e))
-            if archive is None:
-              raise RuntimeError('Could not retrieve official ZIP for ' + slug + '. ' + '; '.join(failures))
+            r = s.get(download_url, timeout=180)
+            r.raise_for_status()
+            if not zipfile.is_zipfile(io.BytesIO(r.content)):
+              raise RuntimeError('Official download URL did not return a ZIP for ' + slug)
+            archive = zipfile.ZipFile(io.BytesIO(r.content))
             dest = ROOT / outdir
             dest.mkdir(parents=True, exist_ok=True)
             model_exts = {'.glb', '.gltf', '.fbx', '.obj', '.blend'}
