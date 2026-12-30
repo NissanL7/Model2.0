@@ -1,0 +1,43 @@
+name: Render Individual Kenney 3D Model Previews
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/render-kenney-previews.py"
+      - ".github/workflows/render-kenney-previews.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kenney-model-previews
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out model library
+        uses: actions/checkout@v4
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+
+      - name: Render each unique Kenney GLB model
+        run: blender --background --python scripts/render-kenney-previews.py
+
+      - name: Commit individual model previews
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- 'Vehicles/Kenney_Car_Kit/Models/GLB format' 'Environments/City/Kenney_City_Kit_Roads/Models/GLB format' 'Environments/City/Kenney_City_Kit_Commercial/Models/GLB format' KENNEY_MODEL_PREVIEW_REPORT.md
+          if git diff --cached --quiet; then
+            echo "No new preview files."
+            exit 0
+          fi
+          git commit -m "Add individual rendered previews for Kenney 3D models"
+          git push
