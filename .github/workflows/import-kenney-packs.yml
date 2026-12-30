@@ -32,10 +32,11 @@ jobs:
           for slug, page, download_url, outdir, category, description in PACKS:
             response = s.get(page, timeout=60)
             response.raise_for_status()
-            r = s.get(download_url, timeout=180)
+            r = s.get(download_url, headers={'Referer': page, 'Accept': 'application/zip,application/octet-stream,*/*'}, timeout=180)
             r.raise_for_status()
             if not zipfile.is_zipfile(io.BytesIO(r.content)):
-              raise RuntimeError('Official download URL did not return a ZIP for ' + slug)
+              preview = r.text[:180].replace('\\n', ' ')
+              raise RuntimeError('Official download URL did not return a ZIP for ' + slug + '; status=' + str(r.status_code) + '; content-type=' + str(r.headers.get('content-type')) + '; final-url=' + r.url + '; body=' + preview)
             archive = zipfile.ZipFile(io.BytesIO(r.content))
             dest = ROOT / outdir
             dest.mkdir(parents=True, exist_ok=True)
@@ -116,3 +117,5 @@ jobs:
           git push
 
 # Importer revision: use verified official ZIP URLs for each CC0 pack.
+
+# Revision: send the official page as the download referrer and report response diagnostics.
