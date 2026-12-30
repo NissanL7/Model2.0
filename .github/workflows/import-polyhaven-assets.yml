@@ -1,0 +1,74 @@
+name: Import CC0 Poly Haven assets
+on:
+  push:
+    paths:
+      - '.github/workflows/import-polyhaven-assets.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download selected CC0 models and reference images
+        run: |
+          python -m pip install requests
+          python - <<'PY'
+          import json, pathlib, requests, hashlib
+          ROOT = pathlib.Path('.')
+          API = 'https://api.polyhaven.com'
+          headers = {'User-Agent': 'Model2.0/1.0 (https://github.com/NissanL7/Model2.0; CC0 game asset library)'}
+          session = requests.Session()
+          session.headers.update(headers)
+          assets = [
+            ('ArmChair_01', 'Props/Furniture', 'Furniture'),
+            ('multi_cleaner_bottle', 'Props/Containers', 'Container prop'),
+            ('moss_01', 'Environments/Nature/Vegetation', 'Ground-cover vegetation'),
+            ('namaqualand_boulder_05', 'Environments/Nature/Rocks', 'Natural rock formation'),
+          ]
+          index = []
+          for slug, folder, category in assets:
+            info = session.get(f'{API}/info/{slug}', timeout=60); info.raise_for_status(); meta = info.json()
+            file_data = session.get(f'{API}/files/{slug}', timeout=60); file_data.raise_for_status(); files = file_data.json()
+            gltf = files.get('gltf', {}).get('1k', {}).get('gltf')
+            if not gltf:
+              raise RuntimeError(f'No 1k glTF package available for {slug}')
+            dest = ROOT / folder / slug
+            dest.mkdir(parents=True, exist_ok=True)
+            payloads = {gltf.get('name', f'{slug}.gltf'): gltf}
+            payloads.update(gltf.get('include', {}))
+            for name, entry in payloads.items():
+              url = entry.get('url')
+              if not url: continue
+              response = session.get(url, timeout=180); response.raise_for_status()
+              target = dest / pathlib.Path(name).name
+              target.write_bytes(response.content)
+              expected = entry.get('md5')
+              if expected and hashlib.md5(response.content).hexdigest() != expected:
+                raise RuntimeError(f'MD5 mismatch for {slug}/{target.name}')
+            thumb = meta.get('thumbnail_url')
+            if thumb:
+              response = session.get(thumb, timeout=60); response.raise_for_status()
+              (dest / 'reference.webp').write_bytes(response.content)
+            authors = ', '.join(meta.get('authors', {}).keys()) or 'Poly Haven contributors'
+            page = f'https://polyhaven.com/a/{slug}'
+            readme = [f'# {meta.get("name", slug)}', '', f'![{meta.get("name", slug)} reference](reference.webp)', '', f'- **Category:** {category}', f'- **Creator(s):** {authors}', f'- **License:** CC0 1.0 Universal', f'- **Source:** [Poly Haven asset page]({page})', f'- **Format:** glTF 2.0, 1K textures', f'- **Polygon count:** {meta.get("polycount", "Not listed")}', f'- **Description:** {meta.get("description", "See the official source page.")}', '', 'The model and its referenced files were downloaded from the official Poly Haven API. Reference preview is stored locally in this folder.']
+            (dest / 'README.md').write_text('\n'.join(readme) + '\n', encoding='utf-8')
+            index.append((slug, folder, meta.get('name', slug), page))
+          catalog = ['# Imported CC0 model assets', '', 'Actual model files and local reference previews imported from Poly Haven. All entries below are CC0; each asset has its own README and source link.', '']
+          for slug, folder, name, page in index:
+            catalog.append(f'- [{name}]({folder}/{slug}/README.md) — [{slug}]({page})')
+          (ROOT / 'IMPORTED_ASSETS.md').write_text('\n'.join(catalog) + '\n', encoding='utf-8')
+          PY
+      - name: Commit downloaded assets
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add Props Environments/Nature IMPORTED_ASSETS.md
+          if git diff --cached --quiet; then echo 'No asset changes'; exit 0; fi
+          git commit -m 'Import CC0 Poly Haven 3D models and previews'
+          git push
